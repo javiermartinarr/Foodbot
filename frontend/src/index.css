@@ -22,10 +22,11 @@
 :root {
   color-scheme: light;
 
-  /* Fondos y superficies (papel lino cálido mate, menos brillante) */
+  /* Fondos y superficies (papel lino cálido mate, cabecera marfil elevada) */
   --bg-page: #ECE5DA;
   --bg-page-accent: radial-gradient(ellipse 80% 45% at 50% 0%, rgba(217, 119, 6, 0.06), transparent 70%);
-  --header-bg: rgba(236, 229, 218, 0.88);
+  --header-bg: rgba(247, 243, 235, 0.95);
+  --header-shadow: 0 2px 14px rgba(31, 27, 23, 0.07);
   --card-bg: #F7F3EB;
   --card-elevated: #F0EAE0;
   --card-border: #DDD3C4;
@@ -119,6 +120,11 @@ body {
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Safe area para PWA en iPhone (notch / Dynamic Island) */
+header {
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 .font-editorial {

@@ -45,12 +45,16 @@ function FitBounds({ restaurantes, disabled }) {
   return null
 }
 
-// Reajusta tamaño del mapa cuando se abre/cierra el panel lateral
+// Reajusta tamaño del mapa al montar y cuando se abre/cierra el panel lateral
 function MapResizeWatcher({ trigger }) {
   const map = useMap()
   useEffect(() => {
-    const id = setTimeout(() => map.invalidateSize(), 200)
-    return () => clearTimeout(id)
+    const t1 = setTimeout(() => map.invalidateSize(), 120)
+    const t2 = setTimeout(() => map.invalidateSize(), 450)
+    return () => {
+      clearTimeout(t1)
+      clearTimeout(t2)
+    }
   }, [map, trigger])
   return null
 }
@@ -189,7 +193,9 @@ function Mapa({ restaurantes }) {
   const [estadoVisita, setEstadoVisita] = useState('todos')
   const [userCoords, setUserCoords] = useState(null)
   const [geoError, setGeoError] = useState(null)
-  const [showList, setShowList] = useState(true)
+  const [showList, setShowList] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : false
+  )
   const [mapBounds, setMapBounds] = useState(null)
   const [focusTarget, setFocusTarget] = useState(null)
 
@@ -366,7 +372,7 @@ function Mapa({ restaurantes }) {
       {/* Layout Mapa + Lista lateral sincronizada */}
       <div className="flex flex-col lg:flex-row gap-4">
         <div
-          className="flex-1 rounded-3xl overflow-hidden shadow-sm border h-[calc(100dvh-260px)] min-h-[380px] md:h-[72vh] relative"
+          className="w-full flex-none lg:flex-1 rounded-3xl overflow-hidden shadow-sm border h-[64dvh] min-h-[420px] lg:h-[72vh] relative"
           style={{ borderColor: 'var(--card-border)' }}
         >
           <MapContainer
