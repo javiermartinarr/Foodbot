@@ -67,7 +67,8 @@ function App() {
         className="backdrop-blur-xl sticky top-0 z-40 transition-colors duration-300"
         style={{
           backgroundColor: 'var(--header-bg)',
-          borderBottom: '1px solid var(--card-border)'
+          borderBottom: '1px solid var(--card-border)',
+          boxShadow: 'var(--header-shadow, none)'
         }}
       >
         <div className="max-w-7xl mx-auto px-4 md:px-6">
