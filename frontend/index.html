@@ -2,45 +2,46 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    
+
     <!-- Favicon -->
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <link rel="manifest" href="/site.webmanifest">
-    
-    <!-- Meta tags -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- Meta tags & PWA (iOS + Android) -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="Recomendaciones gastronómicas personales en Madrid por Alba y Javi. Descubre los mejores restaurantes, bares y cafeterías." />
-    <meta name="theme-color" content="#D97706" />
-    
-    <!-- Título -->
-    <title>Foodbot - Recomendaciones gastronómicas</title>
-    
-    <!-- Script para aplicar dark mode ANTES de que cargue React (evita flash) -->
+    <meta name="theme-color" content="#ECE5DA" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#181715" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="FoodBot" />
+
+    <!-- Google Fonts: Merriweather (editorial serif) + Plus Jakarta Sans (clean warm sans) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <title>FoodBot — Guía gastronómica por Alba y Javi</title>
+
+    <!-- Evita flash de tema claro/oscuro antes de montar React -->
     <script>
       (function() {
         try {
           var saved = localStorage.getItem('darkMode');
-          var isDark = false;
-          
-          if (saved !== null) {
-            isDark = JSON.parse(saved);
-          } else {
-            isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          }
-          
+          var isDark = saved !== null
+            ? JSON.parse(saved)
+            : window.matchMedia('(prefers-color-scheme: dark)').matches;
           if (isDark) {
             document.documentElement.classList.add('dark');
-            document.documentElement.style.setProperty('--bg-gradient', '#1a1a1a');
           } else {
             document.documentElement.classList.remove('dark');
-            document.documentElement.style.setProperty('--bg-gradient', 'linear-gradient(to bottom, #fef3e7, #fde8d4, #fce4c4)');
           }
         } catch (e) {
           document.documentElement.classList.remove('dark');
-          document.documentElement.style.setProperty('--bg-gradient', 'linear-gradient(to bottom, #fef3e7, #fde8d4, #fce4c4)');
         }
       })();
     </script>

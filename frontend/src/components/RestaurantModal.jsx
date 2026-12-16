@@ -1,261 +1,528 @@
-import React from 'react'
+import { useEffect, useState } from 'react'
+import {
+  X,
+  Star,
+  Globe,
+  Utensils,
+  Sparkles,
+  MapPin,
+  CalendarClock,
+  CalendarCheck,
+  Clock,
+  BookOpen,
+  Navigation,
+  ExternalLink,
+  Share,
+  Check,
+  Bookmark
+} from 'lucide-react'
+import {
+  getScoreStyles,
+  parseRecommendedDishes,
+  capitalizeLabel
+} from '../utils/restaurantUtils'
+import { useFavorites } from '../context/FavoritesContext'
 
-// Score gradient - SIN CAMBIOS
-function getScoreGradient(score) {
-  if (!score) return 'bg-gray-300 border-[0.5px] border-gray-400'
-  
-  if (score >= 4.5) {
-    return 'bg-green-200 border-[0.5px] border-gray-400'
-  } else if (score >= 4.0) {
-    return 'bg-green-100 border-[0.5px] border-gray-400'
-  } else if (score >= 3.5) {
-    return 'bg-amber-200 border-[0.5px] border-gray-400'
-  } else if (score >= 3.0) {
-    return 'bg-orange-200 border-[0.5px] border-gray-400'
-  } else {
-    return 'bg-gray-200 border-[0.5px] border-gray-400'
-  }
-}
-
-function TopChoiceIcon({ className }) {
-  return (
-    <svg 
-      className={className}
-      viewBox="0 0 16 16" 
-      fill="none" 
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <path 
-        d="M8 1L9.5 6L14 6.5L10.5 10L11.5 14.5L8 12L4.5 14.5L5.5 10L2 6.5L6.5 6L8 1Z" 
-        fill="currentColor"
-        stroke="currentColor"
-        strokeWidth="0.5"
-      />
-    </svg>
-  )
-}
+const SUB_SCORES = [
+  { key: 'calidad_precio', label: 'Calidad / precio' },
+  { key: 'servicio', label: 'Servicio' },
+  { key: 'rapidez', label: 'Rapidez' },
+  { key: 'limpieza', label: 'Limpieza' },
+  { key: 'cantidad', label: 'Cantidad' },
+]
 
 function RestaurantModal({ restaurante, onClose }) {
+  const [copied, setCopied] = useState(false)
+  const { isFavorite, toggleFavorite } = useFavorites()
+
+  // Cerrar con Escape y bloquear scroll del body
+  useEffect(() => {
+    if (!restaurante) return
+    setCopied(false)
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose()
+    }
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [restaurante, onClose])
+
   if (!restaurante) return null
 
-  // --- ESTILOS UNIFICADOS ---
-  const modalBgStyle = { backgroundColor: 'var(--card-bg)' }
-  const textTitleStyle = { color: 'var(--card-title)' }
-  const textSubtitleStyle = { color: 'var(--card-subtitle)' }
-  
-  // Estilo de caja con borde sutil (Diseño nuevo)
-  const boxStyle = { 
-    backgroundColor: 'var(--filter-bg)',
-    border: '1px solid var(--card-border)' 
+  const isPending = restaurante.visitado === false
+  const favorito = isFavorite(restaurante.id)
+  const scoreStyle = getScoreStyles(restaurante.puntuacion)
+  const recommendedDishes = parseRecommendedDishes(restaurante.plato_recomendado)
+
+  const handleShare = async () => {
+    const shareUrl = `${window.location.origin}/r/${restaurante.slug || restaurante.id}`
+    const shareData = {
+      title: `${restaurante.nombre} — Foodbot`,
+      text: `Mira ${restaurante.nombre} (${restaurante.barrio || 'Madrid'}) en Foodbot`,
+      url: shareUrl,
+    }
+
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData)
+        return
+      } catch (err) {
+        if (err?.name === 'AbortError') return
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      window.prompt('Copia este enlace:', shareUrl)
+    }
+  }
+
+  const numericSubScores = SUB_SCORES.filter(
+    ({ key }) => typeof restaurante[key] === 'number' && restaurante[key] > 0
+  )
+
+  const priceText =
+    restaurante.precio_min && restaurante.precio_max
+      ? restaurante.precio_min === restaurante.precio_max
+        ? `~${restaurante.precio_min}€ por persona`
+        : `${restaurante.precio_min}–${restaurante.precio_max}€ por persona`
+      : 'Precio no especificado'
+
+  const boxStyle = {
+    backgroundColor: 'var(--card-elevated)',
+    border: '1px solid var(--card-border)',
   }
 
   return (
-    <div 
-      className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[1000] flex items-center justify-center p-4 transition-all duration-300"
+    <div
+      className="fixed inset-0 bg-black/65 backdrop-blur-sm z-[1000] flex items-center justify-center p-4"
       onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={restaurante.nombre}
     >
-      <div 
-        className="rounded-3xl shadow-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto transition-colors duration-300"
-        style={modalBgStyle}
+      <div
+        className="rounded-3xl shadow-2xl max-w-lg w-full max-h-[86vh] overflow-y-auto animate-modal-in border"
+        style={{
+          backgroundColor: 'var(--card-bg)',
+          borderColor: 'var(--card-border)',
+        }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div 
-            className="sticky top-0 border-b p-6 flex justify-between items-start z-10 backdrop-blur-md"
-            style={{ 
-                backgroundColor: 'var(--card-bg)',
-                borderColor: 'var(--card-border)' 
-            }}
+        {/* Header sticky */}
+        <div
+          className="sticky top-0 border-b px-6 py-5 flex justify-between items-start gap-4 z-10 backdrop-blur-md"
+          style={{
+            backgroundColor: 'var(--card-bg)',
+            borderColor: 'var(--card-divider)',
+          }}
         >
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-2xl font-semibold" style={{ ...textTitleStyle, fontFamily: 'Merriweather, serif' }}>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2
+                className="font-editorial text-2xl font-bold leading-tight"
+                style={{ color: 'var(--text-primary)' }}
+              >
                 {restaurante.nombre}
               </h2>
               {restaurante.destacado && (
-                <span className="bg-[#D97706] text-white text-xs px-2 py-1 rounded-full font-semibold shadow-sm">
-                  ⭐ Top Pick
+                <span
+                  className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full border"
+                  style={{
+                    backgroundColor: 'var(--accent-soft-bg)',
+                    color: 'var(--accent-soft-text)',
+                    borderColor: 'var(--accent-soft-border)',
+                  }}
+                >
+                  <Star className="w-3 h-3 fill-current" />
+                  Top Pick
                 </span>
               )}
             </div>
-            <p className="mt-1" style={textSubtitleStyle}>
-              {restaurante.tipo_comida} {restaurante.subtipo_comida && `· ${restaurante.subtipo_comida}`}
+            <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
+              {restaurante.tipo_comida}
+              {restaurante.subtipo_comida ? ` · ${restaurante.subtipo_comida}` : ''}
             </p>
           </div>
-          <button 
-            onClick={onClose}
-            className="w-9 h-9 rounded-full flex items-center justify-center transition-all hover:opacity-70 hover:scale-105 active:scale-95"
-            style={{ 
-                backgroundColor: 'var(--filter-bg)',
-                color: 'var(--card-title)',
-                border: '1px solid var(--card-border)'
-            }}
-          >
-            ✕
-          </button>
+
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <button
+              onClick={() => toggleFavorite(restaurante.id)}
+              className="w-9 h-9 rounded-full inline-flex items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer border"
+              style={{
+                backgroundColor: favorito ? 'var(--accent-soft-bg)' : 'var(--card-elevated)',
+                color: favorito ? 'var(--accent-solid)' : 'var(--text-secondary)',
+                borderColor: favorito ? 'var(--accent-soft-border)' : 'var(--card-border)',
+              }}
+              aria-label={favorito ? 'Quitar de mis favoritos' : 'Guardar en mis favoritos'}
+              title={favorito ? 'En tus favoritos' : 'Guardar en mis favoritos'}
+            >
+              <Star className={`w-4 h-4 ${favorito ? 'fill-current' : ''}`} strokeWidth={1.9} />
+            </button>
+            <button
+              onClick={handleShare}
+              className="h-9 px-3 rounded-full inline-flex items-center justify-center gap-1.5 text-xs font-medium transition-opacity hover:opacity-80 cursor-pointer border"
+              style={{
+                backgroundColor: copied ? 'var(--accent-soft-bg)' : 'var(--card-elevated)',
+                color: copied ? 'var(--accent-soft-text)' : 'var(--text-primary)',
+                borderColor: copied ? 'var(--accent-soft-border)' : 'var(--card-border)',
+              }}
+              aria-label="Compartir restaurante"
+              title="Compartir enlace"
+            >
+              {copied ? (
+                <>
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Copiado</span>
+                </>
+              ) : (
+                <Share className="w-4 h-4" />
+              )}
+            </button>
+            <button
+              onClick={onClose}
+              className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 transition-opacity hover:opacity-75 cursor-pointer border"
+              style={{
+                backgroundColor: 'var(--card-elevated)',
+                color: 'var(--text-primary)',
+                borderColor: 'var(--card-border)',
+              }}
+              aria-label="Cerrar ficha"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
-        {/* Contenido */}
-        <div className="p-6 space-y-6">
-          
-          {/* Puntuación y precio */}
-          <div className="flex items-center gap-5">
-            <div className={`${getScoreGradient(restaurante.puntuacion)} text-[#1F2937] px-5 py-3 rounded-2xl flex items-center gap-2 shadow-sm`}>
-              {restaurante.destacado ? (
-                <TopChoiceIcon className="w-5 h-5 text-[#D97706]" />
-              ) : (
-                <span className="text-xl" style={{ color: '#D97706' }}>⭐</span>
-              )}
-              <div className="leading-tight">
-                <span className="text-3xl font-bold tracking-tight">{restaurante.puntuacion?.toFixed(1) || '-'}</span>
-                <span className="text-xs font-semibold ml-1 opacity-60">/ 5.0</span>
+        {/* Cuerpo */}
+        <div className="p-6 space-y-5">
+          {/* Puntuación (o Pendiente) + Precio */}
+          <div className="flex items-center justify-between gap-4">
+            {isPending ? (
+              <div
+                className="px-4 py-3 rounded-2xl border border-dashed flex items-center gap-2.5"
+                style={{
+                  backgroundColor: 'var(--card-elevated)',
+                  borderColor: 'var(--card-border)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                <Bookmark className="w-5 h-5" style={{ color: 'var(--accent)' }} />
+                <div>
+                  <p className="text-sm font-bold leading-tight">Pendiente de probar</p>
+                  <p className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                    En nuestra wishlist
+                  </p>
+                </div>
               </div>
-            </div>
-            
-            <div className="flex flex-col gap-1">
-              <span className="px-3 py-1 rounded-full text-xs font-bold border w-fit" 
-                style={{ 
-                    color: 'var(--card-title)', 
+            ) : (
+              <div className={`px-4 py-3 rounded-2xl border flex items-center gap-2.5 ${scoreStyle.className}`}>
+                <Star className="w-5 h-5 fill-current" />
+                <div className="leading-none">
+                  <span className="text-3xl font-bold tracking-tight tabular-nums">
+                    {restaurante.puntuacion ? restaurante.puntuacion.toFixed(1) : '—'}
+                  </span>
+                  <span className="text-xs font-medium ml-1 opacity-70">/ 5.0</span>
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-col items-end gap-1">
+              {restaurante.precio_categoria && (
+                <span
+                  className="px-3 py-1 rounded-full text-xs font-bold border"
+                  style={{
+                    color: 'var(--text-primary)',
                     borderColor: 'var(--card-border)',
-                    backgroundColor: 'var(--filter-bg)'
-                }}>
-                {restaurante.precio_categoria}
-              </span>
-              <p className="text-sm font-medium" style={textSubtitleStyle}>
-                {restaurante.precio_min && restaurante.precio_max 
-                  ? `${restaurante.precio_min}-${restaurante.precio_max}€ por persona`
-                  : 'Precio no especificado'}
+                    backgroundColor: 'var(--card-elevated)',
+                  }}
+                >
+                  {restaurante.precio_categoria}
+                </span>
+              )}
+              <p className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+                {priceText}
               </p>
             </div>
           </div>
-          
-          {/* Links Principales */}
-          {(restaurante.url_web || restaurante.url_carta) && (
-            <div className="w-full">
+
+          {/* Nota personal */}
+          {restaurante.descripcion_personal && (
+            <div className="rounded-2xl p-4" style={boxStyle}>
+              <p
+                className="text-[11px] font-semibold uppercase tracking-wider mb-1.5"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                Nuestra nota
+              </p>
+              <p className="leading-relaxed text-sm" style={{ color: 'var(--text-primary)' }}>
+                {restaurante.descripcion_personal}
+              </p>
+            </div>
+          )}
+
+          {/* Qué pedir (lista vertical plato a plato) */}
+          {recommendedDishes.length > 0 && (
+            <div
+              className="rounded-2xl p-4 border"
+              style={{
+                backgroundColor: 'var(--rec-bg)',
+                borderColor: 'var(--rec-border)',
+              }}
+            >
+              <p
+                className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider mb-2"
+                style={{ color: 'var(--rec-label)' }}
+              >
+                <Utensils className="w-3.5 h-3.5" />
+                Qué pedir
+              </p>
+              <ul className="space-y-1.5">
+                {recommendedDishes.map((dish, idx) => (
+                  <li
+                    key={idx}
+                    className="flex items-start gap-2 text-sm font-medium leading-snug"
+                    style={{ color: 'var(--rec-text)' }}
+                  >
+                    <span
+                      className="w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0"
+                      style={{ backgroundColor: 'var(--rec-label)' }}
+                    />
+                    <span>{dish}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Grid de info práctica */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="rounded-2xl p-4" style={boxStyle}>
+              <p
+                className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider mb-1"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                <MapPin className="w-3.5 h-3.5" />
+                Ubicación
+              </p>
+              <p className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+                {restaurante.barrio || restaurante.ciudad || 'Madrid'}
+              </p>
+              {restaurante.direccion && (
+                <p className="text-xs mt-0.5 leading-snug" style={{ color: 'var(--text-secondary)' }}>
+                  {restaurante.direccion}
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-2xl p-4" style={boxStyle}>
+              <p
+                className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider mb-1"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                {restaurante.requiere_reserva ? (
+                  <CalendarClock className="w-3.5 h-3.5" />
+                ) : restaurante.acepta_reservas ? (
+                  <CalendarCheck className="w-3.5 h-3.5" />
+                ) : (
+                  <Clock className="w-3.5 h-3.5" />
+                )}
+                Reservas
+              </p>
+              <p
+                className="text-sm font-semibold"
+                style={{ color: restaurante.requiere_reserva ? 'var(--accent)' : 'var(--text-primary)' }}
+              >
+                {restaurante.requiere_reserva
+                  ? 'Requiere reserva'
+                  : restaurante.acepta_reservas
+                    ? 'Acepta reservas'
+                    : 'No acepta reservas'}
+              </p>
+              {restaurante.ambiente && (
+                <p
+                  className="inline-flex items-center gap-1 text-xs mt-1.5"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
+                  <Sparkles className="w-3 h-3 opacity-80" />
+                  {restaurante.ambiente}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Desglose de sub-puntuaciones si existen */}
+          {numericSubScores.length > 0 && (
+            <div className="rounded-2xl p-4 space-y-2.5" style={boxStyle}>
+              <p
+                className="text-[11px] font-semibold uppercase tracking-wider"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                Desglose
+              </p>
+              <div className="space-y-2">
+                {numericSubScores.map(({ key, label }) => {
+                  const val = restaurante[key]
+                  const pct = Math.min(100, Math.max(0, (val / 5) * 100))
+                  return (
+                    <div key={key} className="flex items-center gap-3 text-xs">
+                      <span className="w-28 flex-shrink-0" style={{ color: 'var(--text-secondary)' }}>
+                        {label}
+                      </span>
+                      <div
+                        className="flex-1 h-1.5 rounded-full overflow-hidden"
+                        style={{ backgroundColor: 'var(--card-border)' }}
+                      >
+                        <div
+                          className="h-full rounded-full"
+                          style={{ width: `${pct}%`, backgroundColor: 'var(--accent-solid)' }}
+                        />
+                      </div>
+                      <span
+                        className="w-7 text-right font-semibold tabular-nums"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
+                        {val.toFixed(1)}
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Ideal para + Características (misma paleta que en la tarjeta) */}
+          {restaurante.mejor_para && restaurante.mejor_para.length > 0 && (
+            <div>
+              <p
+                className="text-[11px] font-semibold uppercase tracking-wider mb-2"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                Ideal para
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {restaurante.mejor_para.map((ocasion) => (
+                  <span
+                    key={ocasion}
+                    className="text-xs px-3 py-1 rounded-full font-medium border"
+                    style={{
+                      backgroundColor: 'var(--pill-occasion-bg)',
+                      color: 'var(--pill-occasion-text)',
+                      borderColor: 'var(--pill-occasion-border)',
+                    }}
+                  >
+                    {capitalizeLabel(ocasion)}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {restaurante.tags && restaurante.tags.length > 0 && (
+            <div>
+              <p
+                className="text-[11px] font-semibold uppercase tracking-wider mb-2"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                Características
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {restaurante.tags.map((tag, idx) => (
+                  <span
+                    key={idx}
+                    className="text-xs px-3 py-1 rounded-full font-medium border"
+                    style={{
+                      backgroundColor: 'var(--pill-tag-bg)',
+                      color: 'var(--pill-tag-text)',
+                      borderColor: 'var(--pill-tag-border)',
+                    }}
+                  >
+                    {capitalizeLabel(tag)}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Acciones finales: Ver carta siempre destacado en naranja; resto neutros coherentes */}
+          {(restaurante.url_carta || restaurante.url_reservas || restaurante.google_maps_url || restaurante.url_web) && (
+            <div
+              className="flex flex-wrap gap-2.5 pt-4 border-t"
+              style={{ borderColor: 'var(--card-divider)' }}
+            >
+              {restaurante.url_carta && (
+                <a
+                  href={restaurante.url_carta}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 min-w-[130px] inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-semibold text-sm transition-opacity hover:opacity-90"
+                  style={{
+                    backgroundColor: 'var(--accent-solid)',
+                    color: '#FFFFFF',
+                  }}
+                >
+                  <BookOpen className="w-4 h-4" />
+                  Ver carta
+                </a>
+              )}
+              {restaurante.url_reservas && (
+                <a
+                  href={restaurante.url_reservas}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 min-w-[130px] inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-semibold text-sm transition-opacity hover:opacity-85 border"
+                  style={{
+                    backgroundColor: 'var(--card-elevated)',
+                    color: 'var(--text-primary)',
+                    borderColor: 'var(--card-border)',
+                  }}
+                >
+                  <CalendarCheck className="w-4 h-4" />
+                  Reservar
+                </a>
+              )}
+              {restaurante.google_maps_url && (
+                <a
+                  href={restaurante.google_maps_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 min-w-[130px] inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-semibold text-sm transition-opacity hover:opacity-85 border"
+                  style={{
+                    backgroundColor: 'var(--card-elevated)',
+                    color: 'var(--text-primary)',
+                    borderColor: 'var(--card-border)',
+                  }}
+                >
+                  <Navigation className="w-4 h-4" />
+                  Cómo llegar
+                </a>
+              )}
               {restaurante.url_web && (
                 <a
                   href={restaurante.url_web}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 w-full text-base font-medium rounded-xl px-4 py-2.5 mb-2 transition-all hover:brightness-105 active:scale-[0.99]"
-                  style={{ 
-                      color: '#D97706',
-                      backgroundColor: 'rgba(217, 119, 6, 0.1)',
-                      border: '1px solid rgba(217, 119, 6, 0.2)'
+                  className="inline-flex items-center justify-center gap-1.5 py-3 px-4 rounded-xl font-medium text-sm transition-opacity hover:opacity-85 border"
+                  style={{
+                    backgroundColor: 'var(--card-elevated)',
+                    color: 'var(--text-secondary)',
+                    borderColor: 'var(--card-border)',
                   }}
                 >
-                  🌐 Web oficial
+                  <Globe className="w-4 h-4" />
+                  Web
+                  <ExternalLink className="w-3 h-3 opacity-70" />
                 </a>
               )}
             </div>
           )}
-
-          {/* Descripción - Texto original restaurado */}
-          {restaurante.descripcion_personal && (
-            <div className="rounded-2xl p-5 w-full shadow-sm" style={boxStyle}>
-              <p className="text-sm font-medium mb-2 opacity-90" style={textSubtitleStyle}>Descripción general</p>
-              <p className="leading-relaxed text-sm" style={textTitleStyle}>{restaurante.descripcion_personal}</p>
-            </div>
-          )}
-
-          {/* GRID: Recomendación y Ambiente */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Recomendación - Texto original restaurado */}
-            {restaurante.plato_recomendado ? (
-              <div className="bg-amber-50 rounded-2xl p-4 border border-amber-100 dark:bg-amber-900/10 dark:border-amber-900/20">
-                <p className="text-xs text-amber-600 dark:text-amber-500 font-medium mb-1">⭐ Recomendación</p>
-                <p className="text-sm text-amber-900 dark:text-amber-200 font-medium">{restaurante.plato_recomendado}</p>
-              </div>
-            ) : <div/>}
-            
-            {/* Ambiente - Texto original restaurado */}
-            <div className="rounded-2xl p-4" style={boxStyle}>
-              <p className="text-xs mb-1 opacity-90" style={textSubtitleStyle}>✨ Ambiente</p>
-              <p className="text-sm font-medium" style={textTitleStyle}>{restaurante.ambiente}</p>
-            </div>
-          </div>
-
-          {/* GRID: Ubicación y Reservas - Textos originales restaurados */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="rounded-2xl p-4" style={boxStyle}>
-              <p className="text-xs mb-1 opacity-90" style={textSubtitleStyle}>📍 Ubicación</p>
-              <p className="text-sm font-medium" style={textTitleStyle}>{restaurante.barrio}</p>
-              <p className="text-xs mt-1 opacity-80" style={textSubtitleStyle}>{restaurante.direccion}</p>
-            </div>
-            <div className="rounded-2xl p-4" style={boxStyle}>
-              <p className="text-xs mb-1 opacity-90" style={textSubtitleStyle}>📞 Reservas</p>
-              <p className="text-sm font-medium" style={textTitleStyle}>
-                {restaurante.requiere_reserva 
-                  ? '⚠️ Requiere reserva' 
-                  : restaurante.acepta_reservas 
-                    ? '✓ Acepta reservas' 
-                    : 'No acepta reservas'}
-              </p>
-            </div>
-          </div>
-
-          {/* Ideal para - Texto original restaurado */}
-          {restaurante.mejor_para && restaurante.mejor_para.length > 0 && (
-            <div>
-              <p className="text-sm font-medium mb-2" style={textSubtitleStyle}>Ideal para</p>
-              <div className="flex flex-wrap gap-2">
-                {restaurante.mejor_para.map(ocasion => (
-                  <span key={ocasion} className="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-200 text-sm px-3 py-1.5 rounded-full font-medium transition-colors">
-                    {ocasion}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Características - Texto original restaurado */}
-          {restaurante.tags && restaurante.tags.length > 0 && (
-            <div>
-              <p className="text-sm font-medium mb-2" style={textSubtitleStyle}>Características</p>
-              <div className="flex flex-wrap gap-2">
-                {restaurante.tags.map((tag, idx) => (
-                  <span key={idx} 
-                    className="bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-200 text-sm px-3 py-1.5 rounded-full font-medium transition-colors"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Footer Botones */}
-          <div className="flex gap-3 pt-4 border-t" style={{ borderColor: 'var(--card-border)' }}>
-            {restaurante.url_carta && (
-              <a 
-                href={restaurante.url_carta} 
-                target="_blank" 
-                rel="noopener noreferrer" 
-                className="flex-1 text-center py-3.5 rounded-2xl font-bold text-sm active:scale-[0.98] transition-all hover:brightness-110 shadow-md"
-                style={{ 
-                    backgroundColor: '#D97706',
-                    color: '#FFFFFF'
-                }}
-              >
-                Ver carta
-              </a>
-            )}
-            {restaurante.google_maps_url && (
-              <a 
-                href={restaurante.google_maps_url} 
-                target="_blank" 
-                rel="noopener noreferrer" 
-                className="flex-1 text-center py-3.5 rounded-2xl font-bold text-sm active:scale-[0.98] transition-all hover:bg-opacity-80 border"
-                style={{ 
-                    backgroundColor: 'var(--filter-bg)',
-                    color: 'var(--card-title)',
-                    borderColor: 'var(--card-border)'
-                }}
-              >
-                Cómo llegar
-              </a>
-            )}
-          </div>
         </div>
       </div>
     </div>
