@@ -1,230 +1,402 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
+import {
+  Heart,
+  Users,
+  Home,
+  Coffee,
+  Briefcase,
+  User,
+  PartyPopper,
+  Wine,
+  Dices,
+  Star,
+  Award,
+  MapPin,
+  X,
+  ArrowUpRight
+} from 'lucide-react'
 import RestaurantModal from './RestaurantModal'
+import { FoodbotLoader } from './FoodbotLogo'
+import { getScoreStyles, formatPriceRange } from '../utils/restaurantUtils'
 
-// Configuración de categorías basadas en mejor_para
 const CATEGORIAS = [
-  { id: 'cita', nombre: 'Para una cita', emoji: '💑', color: '#EC4899' },
-  { id: 'amigos', nombre: 'Con amigos', emoji: '👥', color: '#8B5CF6' },
-  { id: 'familia', nombre: 'En familia', emoji: '👨‍👩‍👧‍👦', color: '#10B981' },
-  { id: 'brunch', nombre: 'Brunch', emoji: '🍳', color: '#F59E0B' },
-  { id: 'trabajo', nombre: 'Comida de trabajo', emoji: '💼', color: '#6366F1' },
-  { id: 'solo', nombre: 'Para ir solo', emoji: '🧘', color: '#14B8A6' },
-  { id: 'celebracion', nombre: 'Celebraciones', emoji: '🎉', color: '#EF4444' },
-  { id: 'afterwork', nombre: 'Afterwork', emoji: '🍻', color: '#F97316' },
+  { id: 'cita', nombre: 'Cita', icon: Heart },
+  { id: 'amigos', nombre: 'Amigos', icon: Users },
+  { id: 'familia', nombre: 'Familia', icon: Home },
+  { id: 'brunch', nombre: 'Brunch', icon: Coffee },
+  { id: 'trabajo', nombre: 'Trabajo', icon: Briefcase },
+  { id: 'solo', nombre: 'Para ir solo', icon: User },
+  { id: 'celebracion', nombre: 'Celebraciones', icon: PartyPopper },
+  { id: 'afterwork', nombre: 'Afterwork', icon: Wine },
 ]
 
-function Destacados({ restaurantes }) {
-  const [selectedRestaurante, setSelectedRestaurante] = useState(null)
-  const [showSorpresa, setShowSorpresa] = useState(false)
-  const [restauranteSorpresa, setRestauranteSorpresa] = useState(null)
+function CompactPickCard({ restaurante, onClick }) {
+  const scoreStyle = getScoreStyles(restaurante.puntuacion)
+  const priceLabel = formatPriceRange(restaurante)
 
-  const favoritos = restaurantes.filter(r => r.destacado)
-
-  const sorprenderme = () => {
-    const buenos = restaurantes.filter(r => r.puntuacion >= 3.5)
-    if (buenos.length === 0) return
-    const aleatorio = buenos[Math.floor(Math.random() * buenos.length)]
-    setRestauranteSorpresa(aleatorio)
-    setShowSorpresa(true)
-  }
-
-  const getRestaurantesPorCategoria = (categoriaId) => {
-    return restaurantes
-      .filter(r => r.mejor_para?.includes(categoriaId))
-      .sort((a, b) => (b.puntuacion || 0) - (a.puntuacion || 0))
-      .slice(0, 6)
-  }
-
-  const categoriasConRestaurantes = CATEGORIAS.filter(
-    cat => getRestaurantesPorCategoria(cat.id).length > 0
-  )
-
-  const cardStyle = {
-    backgroundColor: 'var(--card-bg)',
-    borderColor: 'var(--card-border)',
-    borderWidth: '1px'
-  }
-
-  const itemStyle = {
-    backgroundColor: 'var(--filter-bg)',
-    borderColor: 'var(--card-divider)',
-    borderWidth: '1px'
-  }
-
-  const MiniCard = ({ restaurante, onClick }) => (
+  return (
     <div
       onClick={onClick}
-      className="flex-shrink-0 w-64 p-4 rounded-2xl cursor-pointer transition-all hover:scale-[1.02] hover:shadow-lg active:scale-[0.98] border"
-      style={itemStyle}
+      className="p-4 rounded-2xl cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-md active:scale-[0.99] border flex flex-col"
+      style={{
+        backgroundColor: 'var(--card-elevated)',
+        borderColor: 'var(--card-border)',
+      }}
     >
-      <div className="flex justify-between items-start mb-2">
+      <div className="flex justify-between items-start gap-2 mb-1.5">
         <h4
-          className="font-semibold text-sm truncate flex-1 pr-2"
-          style={{ color: 'var(--card-title)' }}
+          className="font-editorial font-bold text-sm truncate flex-1"
+          style={{ color: 'var(--text-primary)' }}
         >
           {restaurante.nombre}
         </h4>
         <span
-          className="text-xs font-bold px-2 py-0.5 rounded-lg"
-          style={{ backgroundColor: 'var(--badge-bg)', color: 'var(--card-title)' }}
+          className={`inline-flex items-center gap-0.5 text-[11px] font-bold px-2 py-0.5 rounded-md border tabular-nums ${scoreStyle.className}`}
         >
-          {restaurante.puntuacion?.toFixed(1) || '-'}
+          <Star className="w-2.5 h-2.5 fill-current" />
+          {restaurante.puntuacion?.toFixed(1) || '—'}
         </span>
       </div>
-      <p className="text-xs truncate" style={{ color: 'var(--card-subtitle)' }}>
-        {restaurante.tipo_comida} · {restaurante.barrio}
+
+      <p className="text-xs truncate" style={{ color: 'var(--text-secondary)' }}>
+        {restaurante.tipo_comida}
+        {restaurante.barrio ? ` · ${restaurante.barrio}` : ''}
       </p>
-      {restaurante.plato_recomendado && (
-        <p className="text-xs mt-2 truncate" style={{ color: 'var(--card-meta)' }}>
-          🍽️ {restaurante.plato_recomendado}
+
+      {priceLabel && (
+        <p className="text-[11px] font-medium mt-2" style={{ color: 'var(--text-muted)' }}>
+          {priceLabel}
         </p>
       )}
     </div>
   )
+}
+
+function Destacados({ restaurantes }) {
+  const [selectedRestaurante, setSelectedRestaurante] = useState(null)
+  const [showSorpresa, setShowSorpresa] = useState(false)
+  const [isThinking, setIsThinking] = useState(false)
+  const [rollKey, setRollKey] = useState(0)
+  const [restauranteSorpresa, setRestauranteSorpresa] = useState(null)
+  const [activeCategoria, setActiveCategoria] = useState(null)
+  const thinkingTimerRef = useRef(null)
+
+  useEffect(() => {
+    return () => {
+      if (thinkingTimerRef.current) clearTimeout(thinkingTimerRef.current)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!showSorpresa) return
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        if (thinkingTimerRef.current) clearTimeout(thinkingTimerRef.current)
+        setIsThinking(false)
+        setShowSorpresa(false)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [showSorpresa])
+
+  const visitados = useMemo(
+    () => restaurantes.filter((r) => r.visitado !== false),
+    [restaurantes]
+  )
+
+  const favoritos = useMemo(() => visitados.filter((r) => r.destacado), [visitados])
+  const favoritosJavi = useMemo(() => visitados.filter((r) => r.favorito_javi), [visitados])
+  const favoritosAlba = useMemo(() => visitados.filter((r) => r.favorito_alba), [visitados])
+  const hasSplitFavorites = favoritosJavi.length > 0 || favoritosAlba.length > 0
+
+  const top5 = useMemo(
+    () =>
+      [...visitados]
+        .filter((r) => r.puntuacion)
+        .sort((a, b) => b.puntuacion - a.puntuacion)
+        .slice(0, 5),
+    [visitados]
+  )
+
+  const getRestaurantesPorCategoria = (categoriaId) => {
+    return visitados
+      .filter((r) => r.mejor_para?.some((m) => m.toLowerCase() === categoriaId))
+      .sort((a, b) => (b.puntuacion || 0) - (a.puntuacion || 0))
+  }
+
+  const categoriasConRestaurantes = useMemo(
+    () => CATEGORIAS.filter((cat) => getRestaurantesPorCategoria(cat.id).length > 0),
+    [visitados]
+  )
+
+  const categoriaSeleccionada =
+    activeCategoria && categoriasConRestaurantes.some((c) => c.id === activeCategoria)
+      ? activeCategoria
+      : categoriasConRestaurantes[0]?.id || null
+
+  const restaurantesCategoriaActiva = categoriaSeleccionada
+    ? getRestaurantesPorCategoria(categoriaSeleccionada).slice(0, 6)
+    : []
+
+  const cerrarSorpresa = () => {
+    if (thinkingTimerRef.current) clearTimeout(thinkingTimerRef.current)
+    setIsThinking(false)
+    setShowSorpresa(false)
+  }
+
+  const sorprenderme = () => {
+    const buenos = visitados.filter((r) => (r.puntuacion || 0) >= 3.5)
+    if (buenos.length === 0) return
+
+    const candidatos =
+      buenos.length > 1 && restauranteSorpresa
+        ? buenos.filter((r) => r.id !== restauranteSorpresa.id)
+        : buenos
+    const aleatorio = candidatos[Math.floor(Math.random() * candidatos.length)]
+
+    if (thinkingTimerRef.current) clearTimeout(thinkingTimerRef.current)
+    setRollKey((k) => k + 1)
+    setShowSorpresa(true)
+    setIsThinking(true)
+
+    thinkingTimerRef.current = setTimeout(() => {
+      setRestauranteSorpresa(aleatorio)
+      setIsThinking(false)
+    }, 1300)
+  }
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8 space-y-6">
-
-      {/* Sección Sorpréndeme */}
-      <div
-        className="rounded-3xl shadow-sm p-8 text-center transition-colors duration-300 border"
-        style={cardStyle}
+    <div className="max-w-7xl mx-auto px-4 md:px-6 py-6 md:py-8 space-y-6">
+      {/* 1. Banner horizontal compacto: Sorpréndeme */}
+      <section
+        className="rounded-3xl p-5 md:p-6 border flex flex-col sm:flex-row items-center justify-between gap-4 transition-colors"
+        style={{
+          backgroundColor: 'var(--card-bg)',
+          borderColor: 'var(--card-border)',
+        }}
       >
-        <div className="text-4xl mb-3">🎲</div>
-        <h2
-          className="text-xl font-semibold mb-2"
-          style={{ fontFamily: 'Merriweather, serif', color: 'var(--card-title)' }}
-        >
-          ¿No sabes qué elegir?
-        </h2>
-        <p className="text-sm mb-5" style={{ color: 'var(--card-subtitle)' }}>
-          Deja que el destino elija por ti
-        </p>
+        <div className="flex items-center gap-4 text-center sm:text-left flex-col sm:flex-row">
+          <div
+            className="w-12 h-12 rounded-2xl flex items-center justify-center border flex-shrink-0"
+            style={{
+              backgroundColor: 'var(--accent-soft-bg)',
+              borderColor: 'var(--accent-soft-border)',
+              color: 'var(--accent)',
+            }}
+          >
+            <Dices className="w-6 h-6" strokeWidth={1.75} />
+          </div>
+          <div>
+            <h2
+              className="font-editorial text-lg md:text-xl font-bold"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              ¿No sabes dónde ir hoy?
+            </h2>
+            <p className="text-xs md:text-sm mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+              Elegimos al azar uno de nuestros sitios mejor valorados
+            </p>
+          </div>
+        </div>
+
         <button
           onClick={sorprenderme}
-          className="px-8 py-3 text-white rounded-2xl font-semibold text-lg hover:opacity-90 active:scale-95 transition-all shadow-lg hover:shadow-xl"
-          style={{ backgroundColor: '#D97706', boxShadow: '0 4px 14px rgba(217, 119, 6, 0.4)' }}
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 text-white rounded-xl font-semibold text-sm hover:opacity-90 active:scale-95 transition-all cursor-pointer shadow-md flex-shrink-0"
+          style={{ backgroundColor: 'var(--accent-solid)' }}
         >
-          🎰 ¡Sorpréndeme!
+          <Dices className="w-4 h-4" />
+          Sorpréndeme
         </button>
-      </div>
+      </section>
 
-      {/* Categorías por mejor_para */}
-      {categoriasConRestaurantes.map(categoria => {
-        const restaurantesCategoria = getRestaurantesPorCategoria(categoria.id)
-        return (
-          <div
-            key={categoria.id}
-            className="rounded-3xl shadow-sm p-6 transition-colors duration-300 border"
-            style={cardStyle}
+      {/* 2. Podio Top 5 mejor valorados (protagonista arriba) */}
+      <section
+        className="rounded-3xl p-5 md:p-6 border"
+        style={{
+          backgroundColor: 'var(--card-bg)',
+          borderColor: 'var(--card-border)',
+        }}
+      >
+        <div className="flex items-center justify-between mb-4">
+          <h3
+            className="font-editorial text-lg font-bold flex items-center gap-2.5"
+            style={{ color: 'var(--text-primary)' }}
+          >
+            <Award className="w-4 h-4" style={{ color: 'var(--accent)' }} />
+            <span>Podio · Top 5 mejor valorados</span>
+          </h3>
+        </div>
+        <div className="space-y-2.5">
+          {top5.map((restaurante, index) => {
+            const scoreStyle = getScoreStyles(restaurante.puntuacion)
+            return (
+              <div
+                key={restaurante.id}
+                onClick={() => setSelectedRestaurante(restaurante)}
+                className="flex items-center gap-4 p-3.5 md:p-4 rounded-2xl cursor-pointer transition-all hover:translate-x-0.5 border"
+                style={{
+                  backgroundColor: 'var(--card-elevated)',
+                  borderColor: index === 0 ? 'var(--accent-soft-border)' : 'var(--card-border)',
+                }}
+              >
+                <span
+                  className="font-editorial text-2xl font-bold w-8 text-center tabular-nums"
+                  style={{
+                    color: index === 0 ? 'var(--accent)' : 'var(--text-muted)',
+                    opacity: index < 3 ? 1 : 0.65,
+                  }}
+                >
+                  {index + 1}
+                </span>
+                <div className="flex-1 min-w-0">
+                  <h4
+                    className="font-editorial font-bold text-sm md:text-base truncate"
+                    style={{ color: 'var(--text-primary)' }}
+                  >
+                    {restaurante.nombre}
+                  </h4>
+                  <p className="text-xs truncate mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                    {restaurante.tipo_comida}
+                    {restaurante.barrio ? ` · ${restaurante.barrio}` : ''}
+                  </p>
+                </div>
+                <div
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold tabular-nums ${scoreStyle.className}`}
+                >
+                  <Star className="w-3 h-3 fill-current" />
+                  {restaurante.puntuacion?.toFixed(1)}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
+      {/* 3. Favoritos: 2 columnas Javi's Choice & Alba's Choice (o Favoritos absolutos si aún usan destacado) */}
+      {hasSplitFavorites ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <section
+            className="rounded-3xl p-5 md:p-6 border"
+            style={{
+              backgroundColor: 'var(--card-bg)',
+              borderColor: 'var(--accent-soft-border)',
+            }}
           >
             <h3
-              className="text-lg font-semibold mb-4 flex items-center gap-2"
-              style={{ color: 'var(--card-title)' }}
+              className="font-editorial text-lg font-bold mb-4 flex items-center gap-2"
+              style={{ color: 'var(--text-primary)' }}
             >
-              <span>{categoria.emoji}</span>
-              <span style={{ fontFamily: 'Merriweather, serif' }}>{categoria.nombre}</span>
-              <span
-                className="text-xs font-normal px-2 py-0.5 rounded-full ml-2"
-                style={{ backgroundColor: 'var(--badge-bg)', color: 'var(--card-subtitle)' }}
-              >
-                {restaurantesCategoria.length}
-              </span>
+              <Star className="w-4 h-4 fill-current" style={{ color: 'var(--accent)' }} />
+              <span>Javi&apos;s Choice</span>
             </h3>
-            <div className="flex gap-4 overflow-x-auto pb-2 -mx-2 px-2 scrollbar-thin">
-              {restaurantesCategoria.map(restaurante => (
-                <MiniCard
+            <div className="grid grid-cols-1 gap-3">
+              {favoritosJavi.map((r) => (
+                <CompactPickCard key={r.id} restaurante={r} onClick={() => setSelectedRestaurante(r)} />
+              ))}
+            </div>
+          </section>
+
+          <section
+            className="rounded-3xl p-5 md:p-6 border"
+            style={{
+              backgroundColor: 'var(--card-bg)',
+              borderColor: 'var(--accent-soft-border)',
+            }}
+          >
+            <h3
+              className="font-editorial text-lg font-bold mb-4 flex items-center gap-2"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              <Star className="w-4 h-4 fill-current" style={{ color: 'var(--accent)' }} />
+              <span>Alba&apos;s Choice</span>
+            </h3>
+            <div className="grid grid-cols-1 gap-3">
+              {favoritosAlba.map((r) => (
+                <CompactPickCard key={r.id} restaurante={r} onClick={() => setSelectedRestaurante(r)} />
+              ))}
+            </div>
+          </section>
+        </div>
+      ) : (
+        favoritos.length > 0 && (
+          <section
+            className="rounded-3xl p-5 md:p-6 border"
+            style={{
+              backgroundColor: 'var(--card-bg)',
+              borderColor: 'var(--accent-soft-border)',
+            }}
+          >
+            <h3
+              className="font-editorial text-lg font-bold mb-4 flex items-center gap-2.5"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              <Star className="w-4 h-4 fill-current" style={{ color: 'var(--accent)' }} />
+              <span>Favoritos absolutos</span>
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              {favoritos.map((restaurante) => (
+                <CompactPickCard
                   key={restaurante.id}
                   restaurante={restaurante}
                   onClick={() => setSelectedRestaurante(restaurante)}
                 />
               ))}
             </div>
-          </div>
+          </section>
         )
-      })}
+      )}
 
-      {/* Favoritos absolutos */}
-      {favoritos.length > 0 && (
-        <div
-          className="rounded-3xl shadow-sm p-6 transition-colors duration-300 border"
+      {/* 4. Módulo unificado: Por ocasión con pills interactivas */}
+      {categoriasConRestaurantes.length > 0 && (
+        <section
+          className="rounded-3xl p-5 md:p-6 border"
           style={{
-            ...cardStyle,
-            background: 'linear-gradient(135deg, var(--card-bg) 0%, color-mix(in srgb, var(--card-bg) 95%, #D97706) 100%)'
+            backgroundColor: 'var(--card-bg)',
+            borderColor: 'var(--card-border)',
           }}
         >
-          <h3
-            className="text-lg font-semibold mb-4 flex items-center gap-2"
-            style={{ color: 'var(--card-title)' }}
-          >
-            <span className="text-[#D97706]">⭐</span>
-            <span style={{ fontFamily: 'Merriweather, serif' }}>Mis favoritos absolutos</span>
-          </h3>
-          <div className="flex gap-4 overflow-x-auto pb-2 -mx-2 px-2 scrollbar-thin">
-            {favoritos.map(restaurante => (
-              <MiniCard
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <h3
+              className="font-editorial text-lg font-bold"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              Por ocasión
+            </h3>
+
+            <div className="flex flex-wrap gap-1.5">
+              {categoriasConRestaurantes.map(({ id, nombre, icon: Icon }) => {
+                const active = categoriaSeleccionada === id
+                return (
+                  <button
+                    key={id}
+                    onClick={() => setActiveCategoria(id)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer active:scale-95"
+                    style={{
+                      backgroundColor: active ? 'var(--accent-solid)' : 'var(--card-elevated)',
+                      borderColor: active ? 'var(--accent-solid)' : 'var(--card-border)',
+                      color: active ? '#FFFFFF' : 'var(--text-secondary)',
+                    }}
+                  >
+                    <Icon className="w-3.5 h-3.5" strokeWidth={1.9} />
+                    <span>{nombre}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {restaurantesCategoriaActiva.map((restaurante) => (
+              <CompactPickCard
                 key={restaurante.id}
                 restaurante={restaurante}
                 onClick={() => setSelectedRestaurante(restaurante)}
               />
             ))}
           </div>
-        </div>
+        </section>
       )}
-
-      {/* Top 5 por puntuación */}
-      <div
-        className="rounded-3xl shadow-sm p-6 transition-colors duration-300 border"
-        style={cardStyle}
-      >
-        <h3
-          className="text-lg font-semibold mb-4 flex items-center gap-2"
-          style={{ color: 'var(--card-title)' }}
-        >
-          <span>🏆</span>
-          <span style={{ fontFamily: 'Merriweather, serif' }}>Top 5 mejor valorados</span>
-        </h3>
-        <div className="space-y-3">
-          {restaurantes
-            .filter(r => r.puntuacion)
-            .sort((a, b) => b.puntuacion - a.puntuacion)
-            .slice(0, 5)
-            .map((restaurante, index) => (
-              <div
-                key={restaurante.id}
-                onClick={() => setSelectedRestaurante(restaurante)}
-                className="flex items-center gap-4 p-4 rounded-2xl cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.99] border"
-                style={itemStyle}
-              >
-                <span
-                  className="text-3xl font-bold w-10 text-center"
-                  style={{
-                    color: index === 0 ? '#D97706' :
-                           index === 1 ? '#9CA3AF' :
-                           index === 2 ? '#B45309' : 'var(--card-meta)',
-                    opacity: index < 3 ? 1 : 0.5
-                  }}
-                >
-                  {index + 1}
-                </span>
-                <div className="flex-1 min-w-0">
-                  <h4 className="font-semibold truncate" style={{ color: 'var(--card-title)' }}>
-                    {restaurante.nombre}
-                  </h4>
-                  <p className="text-sm truncate" style={{ color: 'var(--card-subtitle)' }}>
-                    {restaurante.tipo_comida} · {restaurante.barrio}
-                  </p>
-                </div>
-                <div
-                  className="px-3 py-1.5 rounded-xl text-sm font-bold border"
-                  style={{ backgroundColor: 'var(--badge-bg)', color: 'var(--card-title)', borderColor: 'var(--card-border)' }}
-                >
-                  {restaurante.puntuacion?.toFixed(1)}
-                </div>
-              </div>
-            ))}
-        </div>
-      </div>
 
       {/* Modal detalle */}
       <RestaurantModal
@@ -233,90 +405,127 @@ function Destacados({ restaurantes }) {
       />
 
       {/* Modal Sorpréndeme */}
-      {showSorpresa && restauranteSorpresa && (
+      {showSorpresa && (isThinking || restauranteSorpresa) && (
         <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-          onClick={() => setShowSorpresa(false)}
+          className="fixed inset-0 bg-black/65 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          onClick={cerrarSorpresa}
         >
           <div
-            className="rounded-3xl shadow-2xl max-w-md w-full overflow-hidden animate-bounce-in"
-            style={{ backgroundColor: 'var(--card-bg)' }}
+            className="rounded-3xl shadow-2xl max-w-md w-full overflow-hidden animate-modal-in border"
+            style={{
+              backgroundColor: 'var(--card-bg)',
+              borderColor: 'var(--card-border)',
+            }}
             onClick={(e) => e.stopPropagation()}
           >
             <div
-              className="p-6 text-center"
-              style={{ background: 'linear-gradient(135deg, #D97706 0%, #F59E0B 100%)' }}
+              className="px-6 py-5 flex items-center justify-between border-b"
+              style={{
+                backgroundColor: 'var(--accent-soft-bg)',
+                borderColor: 'var(--accent-soft-border)',
+              }}
             >
-              <div className="text-5xl mb-2">🎉</div>
-              <h3 className="text-xl font-bold text-white">¡Tu destino gastronómico!</h3>
-            </div>
-            <div className="p-6">
-              <h4
-                className="text-2xl font-bold mb-2"
-                style={{ fontFamily: 'Merriweather, serif', color: 'var(--card-title)' }}
+              <div className="flex items-center gap-2.5">
+                <Dices className="w-5 h-5" style={{ color: 'var(--accent)' }} />
+                <span
+                  className="text-xs font-bold uppercase tracking-wider"
+                  style={{ color: 'var(--accent-soft-text)' }}
+                >
+                  {isThinking ? 'Eligiendo por ti...' : 'Tu destino gastronómico'}
+                </span>
+              </div>
+              <button
+                onClick={cerrarSorpresa}
+                className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer hover:opacity-75"
+                style={{ color: 'var(--text-primary)' }}
+                aria-label="Cerrar"
               >
-                {restauranteSorpresa.nombre}
-              </h4>
-              <p style={{ color: 'var(--card-subtitle)' }}>
-                {restauranteSorpresa.tipo_comida}
-                {restauranteSorpresa.subtipo_comida && ` · ${restauranteSorpresa.subtipo_comida}`}
-              </p>
-              <div className="mt-4 space-y-2">
-                <p className="text-sm" style={{ color: 'var(--card-subtitle)' }}>
-                  📍 {restauranteSorpresa.barrio}
-                </p>
-                <p className="text-sm" style={{ color: 'var(--card-subtitle)' }}>
-                  💰 {restauranteSorpresa.precio_categoria}
-                  {restauranteSorpresa.precio_min && restauranteSorpresa.precio_max &&
-                    ` (${restauranteSorpresa.precio_min}-${restauranteSorpresa.precio_max}€)`
-                  }
-                </p>
-                <p className="text-sm font-semibold" style={{ color: 'var(--card-title)' }}>
-                  ⭐ {restauranteSorpresa.puntuacion?.toFixed(1)} / 5
-                </p>
-              </div>
-              {restauranteSorpresa.descripcion_personal && (
-                <div
-                  className="mt-4 p-3 rounded-xl max-h-32 overflow-y-auto"
-                  style={{ backgroundColor: 'var(--badge-bg)' }}
-                >
-                  <p className="text-sm leading-relaxed" style={{ color: 'var(--card-title)' }}>
-                    {restauranteSorpresa.descripcion_personal}
-                  </p>
-                </div>
-              )}
-              <div className="flex gap-3 mt-6">
-                <button
-                  onClick={() => { setShowSorpresa(false); setSelectedRestaurante(restauranteSorpresa) }}
-                  className="flex-1 py-3 rounded-2xl font-medium text-white transition-all hover:opacity-90 active:scale-95"
-                  style={{ backgroundColor: '#D97706' }}
-                >
-                  Ver más detalles
-                </button>
-                <button
-                  onClick={sorprenderme}
-                  className="flex-1 py-3 rounded-2xl font-medium transition-all hover:opacity-80 active:scale-95 border"
-                  style={{ backgroundColor: 'var(--filter-bg)', borderColor: 'var(--card-border)', color: 'var(--card-title)' }}
-                >
-                  🎲 Otro
-                </button>
-              </div>
+                <X className="w-4 h-4" />
+              </button>
             </div>
+
+            {isThinking ? (
+              <div className="px-6 py-12 flex flex-col items-center justify-center text-center">
+                <FoodbotLoader key={rollKey} />
+                <p className="text-xs mt-3" style={{ color: 'var(--text-secondary)' }}>
+                  Eligiendo entre nuestros favoritos...
+                </p>
+              </div>
+            ) : (
+              <div className="p-6 animate-modal-in">
+                <h4
+                  className="font-editorial text-2xl font-bold mb-1"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  {restauranteSorpresa.nombre}
+                </h4>
+                <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+                  {restauranteSorpresa.tipo_comida}
+                  {restauranteSorpresa.subtipo_comida ? ` · ${restauranteSorpresa.subtipo_comida}` : ''}
+                </p>
+
+                <div className="mt-4 flex flex-wrap items-center gap-3 text-xs" style={{ color: 'var(--text-secondary)' }}>
+                  {restauranteSorpresa.barrio && (
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5" />
+                      {restauranteSorpresa.barrio}
+                    </span>
+                  )}
+                  {formatPriceRange(restauranteSorpresa) && (
+                    <span className="font-medium" style={{ color: 'var(--text-primary)' }}>
+                      {formatPriceRange(restauranteSorpresa)}
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1 font-bold" style={{ color: 'var(--accent)' }}>
+                    <Star className="w-3.5 h-3.5 fill-current" />
+                    {restauranteSorpresa.puntuacion?.toFixed(1)} / 5
+                  </span>
+                </div>
+
+                {restauranteSorpresa.descripcion_personal && (
+                  <div
+                    className="mt-4 p-3.5 rounded-xl max-h-32 overflow-y-auto border"
+                    style={{
+                      backgroundColor: 'var(--card-elevated)',
+                      borderColor: 'var(--card-border)',
+                    }}
+                  >
+                    <p className="text-sm leading-relaxed" style={{ color: 'var(--text-primary)' }}>
+                      {restauranteSorpresa.descripcion_personal}
+                    </p>
+                  </div>
+                )}
+
+                <div className="flex gap-2.5 mt-6">
+                  <button
+                    onClick={() => {
+                      cerrarSorpresa()
+                      setSelectedRestaurante(restauranteSorpresa)
+                    }}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-3 rounded-xl font-semibold text-sm text-white transition-opacity hover:opacity-90 cursor-pointer"
+                    style={{ backgroundColor: 'var(--accent-solid)' }}
+                  >
+                    Ver ficha completa
+                    <ArrowUpRight className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={sorprenderme}
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl font-semibold text-sm border transition-opacity hover:opacity-80 cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--card-elevated)',
+                      borderColor: 'var(--card-border)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    <Dices className="w-4 h-4" />
+                    Otro
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
-
-      <style>{`
-        @keyframes bounce-in {
-          0% { transform: scale(0.9); opacity: 0; }
-          50% { transform: scale(1.02); }
-          100% { transform: scale(1); opacity: 1; }
-        }
-        .animate-bounce-in { animation: bounce-in 0.3s ease-out; }
-        .scrollbar-thin::-webkit-scrollbar { height: 6px; }
-        .scrollbar-thin::-webkit-scrollbar-track { background: var(--badge-bg); border-radius: 3px; }
-        .scrollbar-thin::-webkit-scrollbar-thumb { background: var(--card-border); border-radius: 3px; }
-      `}</style>
     </div>
   )
 }

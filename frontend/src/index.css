@@ -1,139 +1,422 @@
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&display=swap');
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* Soft pastel food-themed palette - Olive Green */
-  --color-pastel-olive-50: #f5f7f2;
-  --color-pastel-olive-100: #e8ede3;
-  --color-pastel-olive-200: #d4ddc8;
-  --color-pastel-olive-300: #b5c5a3;
-  --color-pastel-olive-400: #94a87a;
-  --color-pastel-olive-500: #7a8f5f;
-  
-  /* Soft pastel food-themed palette - Sage Green */
-  --color-pastel-sage-50: #f6f7f4;
-  --color-pastel-sage-100: #e9ede6;
-  --color-pastel-sage-200: #d3d9cc;
-  --color-pastel-sage-300: #b0bca5;
-  --color-pastel-sage-400: #8a9a7a;
-  --color-pastel-sage-500: #6d7d5a;
-  
-  /* Soft pastel food-themed palette - Cream */
-  --color-pastel-cream-50: #fefbf7;
-  --color-pastel-cream-100: #fdf6ed;
-  --color-pastel-cream-200: #faecd5;
-  --color-pastel-cream-300: #f5d9b5;
-  --color-pastel-cream-400: #eec28a;
-  --color-pastel-cream-500: #e5a85f;
-  
-  /* Brand colors */
+  --font-serif: 'Merriweather', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --color-amber-brand: #D97706;
-  --color-text-dark: #1F2937;
-  --color-cream-light: #FFF7ED;
-  
-  /* ===== ANTHROPIC-INSPIRED DARK MODE PALETTE ===== */
-  --color-dark-bg: #1a1a1a;
-  --color-dark-card: #2d2d2d;
-  --color-dark-elevated: #363636;
-  --color-dark-border: #404040;
-  --color-dark-hover: #4a4a4a;
-  --color-dark-text: #F5E6D3;
-  --color-dark-muted: #C4A584;
-  --color-dark-accent: #E67D22;
+  --color-amber-brand-hover: #B45309;
 }
 
-/* ===== SOLUCIÓN: CSS Variables que cambian con el modo ===== */
+/* ============================================
+   FOODBOT EDITORIAL WARM DESIGN SYSTEM
+   ============================================ */
+/* BACKUP MODO CLARO ORIGINAL (descomentar si quieres volver al blanco brillante):
+   --bg-page: #FAF6F0; --header-bg: rgba(250, 246, 240, 0.86);
+   --card-bg: #FFFFFF; --card-elevated: #FCF9F4;
+   --card-border: #E8DFD3; --card-divider: #F0E8DC;
+   --input-bg: #F5EFE6; --input-border: #E5DACB;
+   --rec-bg: #FDF7EC; --rec-border: #F2DFC0;
+*/
 :root {
-  /* Colores para MODO CLARO */
-  --card-bg: #FFFFFF;
-  --card-border: #E5E7EB;
-  --card-divider: #F3F4F6;
-  --card-title: #1F2937;
-  --card-subtitle: #6B7280;
-  --card-meta: #9CA3AF;
-  
-  --filter-bg: #FFFFFF;
-  --filter-border: #E5E7EB;
-  
-  --input-bg: #F9FAFB;
-  --input-border: #E5E7EB;
-  --input-text: #1F2937;
-  
-  --badge-bg: #F3F4F6;
-  --badge-text: #374151;
-  
-  --color-black: #1F2937;
+  color-scheme: light;
+
+  /* Fondos y superficies (papel lino cálido mate, menos brillante) */
+  --bg-page: #ECE5DA;
+  --bg-page-accent: radial-gradient(ellipse 80% 45% at 50% 0%, rgba(217, 119, 6, 0.06), transparent 70%);
+  --header-bg: rgba(236, 229, 218, 0.88);
+  --card-bg: #F7F3EB;
+  --card-elevated: #F0EAE0;
+  --card-border: #DDD3C4;
+  --card-divider: #E5DCCD;
+
+  /* Tipografía */
+  --text-primary: #1F1B17;
+  --text-secondary: #625649;
+  --text-muted: #8C7E6E;
+
+  /* Inputs y controles */
+  --input-bg: #EDE6DA;
+  --input-border: #D7CCBC;
+  --input-text: #1F1B17;
+
+  /* Pills y acentos */
+  --accent: #B86007;
+  --accent-solid: #D97706;
+  --accent-soft-bg: #F4E7D2;
+  --accent-soft-border: #E5CAA0;
+  --accent-soft-text: #8F4705;
+
+  --pill-neutral-bg: #E7DFD2;
+  --pill-neutral-text: #51463A;
+
+  --pill-occasion-bg: rgba(200, 106, 8, 0.11);
+  --pill-occasion-text: #8A4505;
+  --pill-occasion-border: rgba(200, 106, 8, 0.22);
+
+  --pill-tag-bg: rgba(98, 115, 80, 0.12);
+  --pill-tag-text: #455236;
+  --pill-tag-border: rgba(98, 115, 80, 0.24);
+
+  /* Caja de recomendación */
+  --rec-bg: #F4EBD9;
+  --rec-border: #E4D0AE;
+  --rec-label: #A64F06;
+  --rec-text: #3E2408;
 }
 
-/* Colores para MODO OSCURO - Se activan cuando <html> tiene clase "dark" */
 .dark {
-  --card-bg: #2d2d2d;
-  --card-border: #404040;
-  --card-divider: #404040;
-  --card-title: #F5E6D3;
-  --card-subtitle: #C4A584;
-  --card-meta: #C4A584;
-  
-  --filter-bg: #2d2d2d;
-  --filter-border: #404040;
-  
-  --input-bg: #1a1a1a;
-  --input-border: #404040;
+  color-scheme: dark;
+
+  /* Fondos y superficies (paleta cálida oscura) */
+  --bg-page: #181715;
+  --bg-page-accent: radial-gradient(ellipse 80% 40% at 50% 0%, rgba(217, 119, 6, 0.09), transparent 70%);
+  --header-bg: rgba(24, 23, 21, 0.86);
+  --card-bg: #24221F;
+  --card-elevated: #2C2925;
+  --card-border: #38342F;
+  --card-divider: #312D28;
+
+  /* Tipografía */
+  --text-primary: #F5E6D3;
+  --text-secondary: #C4A584;
+  --text-muted: #8E7B67;
+
+  /* Inputs y controles */
+  --input-bg: #1B1917;
+  --input-border: #3A3530;
   --input-text: #F5E6D3;
-  
-  --badge-bg: #363636;
-  --badge-text: #F5E6D3;
-  
-  --color-black: #1F2937;
+
+  /* Pills y acentos */
+  --accent: #E68A2E;
+  --accent-solid: #D97706;
+  --accent-soft-bg: rgba(217, 119, 6, 0.14);
+  --accent-soft-border: rgba(217, 119, 6, 0.28);
+  --accent-soft-text: #F5B971;
+
+  --pill-neutral-bg: #2E2B27;
+  --pill-neutral-text: #DFC9AF;
+
+  --pill-occasion-bg: rgba(230, 138, 46, 0.14);
+  --pill-occasion-text: #F3BA78;
+  --pill-occasion-border: rgba(230, 138, 46, 0.25);
+
+  --pill-tag-bg: rgba(148, 168, 122, 0.14);
+  --pill-tag-text: #C5D4B2;
+  --pill-tag-border: rgba(148, 168, 122, 0.24);
+
+  /* Caja de recomendación */
+  --rec-bg: rgba(217, 119, 6, 0.10);
+  --rec-border: rgba(217, 119, 6, 0.22);
+  --rec-label: #E69A45;
+  --rec-text: #F5E6D3;
 }
 
-/* Estilos para el popup de Leaflet */
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+/* Scrollbar sutil y coherente */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--card-border);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* Animaciones suaves */
+@keyframes modal-in {
+  0% {
+    transform: translateY(8px) scale(0.98);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-modal-in {
+  animation: modal-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ============================================
+   ANIMACIÓN LOGO FOODBOT (FB → FoodBot)
+   ============================================ */
+@keyframes foodbot-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes foodbot-arc-colors {
+  0%, 100% { stroke: #D97706; } /* Ámbar marca */
+  25% { stroke: #C2410C; }      /* Terracota */
+  50% { stroke: #7A8F5F; }      /* Oliva */
+  75% { stroke: #F59E0B; }      /* Dorado cálido */
+}
+
+@keyframes foodbot-f-slide {
+  0%, 24% {
+    transform: translateX(6px);
+  }
+  72%, 100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes foodbot-b-slide {
+  0%, 24% {
+    transform: translateX(-6px);
+  }
+  72%, 100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes foodbot-reveal-ood {
+  0%, 24% {
+    max-width: 0;
+    opacity: 0;
+  }
+  70%, 100% {
+    max-width: 82px;
+    opacity: 1;
+  }
+}
+
+@keyframes foodbot-reveal-ot {
+  0%, 28% {
+    max-width: 0;
+    opacity: 0;
+  }
+  74%, 100% {
+    max-width: 48px;
+    opacity: 1;
+  }
+}
+
+.foodbot-ring-spin {
+  animation: foodbot-spin 1s linear infinite;
+}
+
+.foodbot-ring-arc {
+  animation: foodbot-arc-colors 1.8s ease-in-out infinite;
+}
+
+.foodbot-letter-f {
+  animation: foodbot-f-slide 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.foodbot-letter-b {
+  animation: foodbot-b-slide 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.foodbot-expand-ood {
+  animation: foodbot-reveal-ood 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.foodbot-expand-ot {
+  animation: foodbot-reveal-ot 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* ============================================
+   LEAFLET POPUPS & CONTROLES (CLARO / OSCURO)
+   ============================================ */
+.leaflet-container {
+  font-family: var(--font-sans) !important;
+  background: var(--card-bg) !important;
+}
+
+/* Estilo editorial cálido en claro y oscuro para tiles OSM (sin API key) */
+.leaflet-tile-pane {
+  filter: sepia(14%) saturate(82%) brightness(101%) contrast(96%);
+  transition: filter 0.3s ease;
+}
+
+.dark .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(90%) contrast(90%) saturate(70%) sepia(12%);
+}
+
+.leaflet-popup-content-wrapper {
+  background: var(--card-bg) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--card-border) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22) !important;
+  padding: 0 !important;
+}
+
+.leaflet-popup-content {
+  margin: 14px !important;
+}
+
+.leaflet-popup-tip {
+  background: var(--card-bg) !important;
+  border: 1px solid var(--card-border) !important;
+}
+
 .leaflet-popup-close-button {
-  width: 32px !important;
-  height: 32px !important;
-  background: #F3F4F6 !important;
-  border-radius: 50% !important;
+  width: 28px !important;
+  height: 28px !important;
+  top: 10px !important;
+  right: 10px !important;
+  border-radius: 999px !important;
+  background: var(--pill-neutral-bg) !important;
+  color: var(--text-primary) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   font-size: 16px !important;
-  color: #1F2937 !important;
-  top: 8px !important;
-  right: 8px !important;
-  transition: background 0.2s !important;
+  transition: opacity 0.15s ease !important;
 }
 
 .leaflet-popup-close-button:hover {
-  background: #E5E7EB !important;
-  color: #1F2937 !important;
+  opacity: 0.75;
 }
 
-.leaflet-popup-content-wrapper {
-  border-radius: 16px !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15) !important;
+.leaflet-bar {
+  border: 1px solid var(--card-border) !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14) !important;
 }
 
-.leaflet-popup-tip {
-  background: white !important;
+.leaflet-bar a {
+  background-color: var(--card-bg) !important;
+  color: var(--text-primary) !important;
+  border-bottom: 1px solid var(--card-border) !important;
 }
 
-/* Dark mode para popups de Leaflet */
-.dark .leaflet-popup-content-wrapper {
-  background: #2d2d2d !important;
-  color: #F5E6D3 !important;
+.leaflet-bar a:hover {
+  background-color: var(--card-elevated) !important;
 }
 
-.dark .leaflet-popup-tip {
-  background: #2d2d2d !important;
+.dark .leaflet-control-attribution {
+  background: rgba(24, 23, 21, 0.8) !important;
+  color: var(--text-muted) !important;
 }
 
-.dark .leaflet-popup-close-button {
-  background: #404040 !important;
-  color: #F5E6D3 !important;
+.dark .leaflet-control-attribution a {
+  color: var(--text-secondary) !important;
 }
 
-.dark .leaflet-popup-close-button:hover {
-  background: #4a4a4a !important;
+/* Marcadores minimalistas tipo cápsula con nota */
+.foodbot-map-marker-wrapper {
+  background: transparent !important;
+  border: none !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+}
+
+.foodbot-map-marker-wrapper:hover {
+  z-index: 900 !important;
+}
+
+.foodbot-map-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--card-bg);
+  color: var(--text-primary);
+  border: 1.5px solid #D5C9B8;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.dark .foodbot-map-pill {
+  background: #2F2B26;
+  color: #FFF4E6;
+  border-color: rgba(245, 230, 211, 0.32);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+.foodbot-map-pill:hover {
+  transform: scale(1.1);
+  border-color: var(--accent-solid);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.foodbot-map-pill--top {
+  border-color: var(--accent-solid);
+}
+
+.dark .foodbot-map-pill--top {
+  border-color: #F59E0B;
+}
+
+.foodbot-map-pill-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.foodbot-map-pill--pending {
+  border-style: dashed;
+  opacity: 0.9;
+}
+
+/* Punto azul pulsante de ubicación del usuario */
+.foodbot-user-location-wrapper {
+  background: transparent !important;
+  border: none !important;
+}
+
+.foodbot-user-dot {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  margin: 3px;
+  border-radius: 999px;
+  background: #3B82F6;
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.55);
+}
+
+.foodbot-user-pulse {
+  position: absolute;
+  inset: -8px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.28);
+  animation: foodbot-user-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes foodbot-user-ping {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
 }
